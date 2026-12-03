@@ -75,6 +75,18 @@ The entries are a plain HTML list in `index.html` (search for `id="work-list"`),
 
 The description line is optional. Leave out `data-year` and the year text if there's no date.
 
+For something without a public link, use `class="no-link"`, a `<div>` instead of the `<a>`, and no source line. It looks the same, but isn't clickable:
+
+```html
+<li data-year="2026" class="no-link">
+    <div class="list-link">
+        <span class="list-year">2026</span>
+        <span class="list-title"><span class="list-emoji">🏗️</span> Title</span>
+        <span class="list-desc">One short sentence.</span>
+    </div>
+</li>
+```
+
 ### Visitor statistics
 
 [GoatCounter](https://www.goatcounter.com) counts visits without cookies, at https://visuology.goatcounter.com. Besides page views it counts opened pop-ups, megaphone clicks, the coffee invitation, Kunstavond, email, saving the contact card and outgoing links (look for `track(` in `index.html`).

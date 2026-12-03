@@ -22,7 +22,7 @@
     <meta property="profile:last_name" content="Lavèn">
     <meta name="twitter:card" content="summary">
 
-    <link rel="stylesheet" href="style.css?v=19"> <!-- Bump ?v= after editing style.css so browsers reload it -->
+    <link rel="stylesheet" href="style.css?v=20"> <!-- Bump ?v= after editing style.css so browsers reload it -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
@@ -144,8 +144,32 @@
             </div>
 
             <!-- Along the way: add an entry by copying an <li> below (newest first).
-                 The timeline is built from this list, and search engines read it too. -->
+                 The timeline is built from this list, and search engines read it too.
+                 For an entry without a link, use <li class="no-link"> with a <div class="list-link">
+                 instead of the <a>, and leave out the list-source line. -->
             <ul class="work-list popup-scroll" id="work-list" hidden>
+                <li data-year="2026" class="no-link">
+                    <div class="list-link">
+                        <span class="list-year">2026</span>
+                        <span class="list-title"><span class="list-emoji">🏗️</span> Renovating Melly’s 1872 building for the next fifty years</span>
+                        <span class="list-desc">I led the sustainability renovation of Melly’s municipal monument: new roofs on both the low and high building, insulation, HR+++ glazing, 72 solar panels and a full LED replacement. Almost the whole building stayed open to the public throughout. Completing early 2027.</span>
+                    </div>
+                </li>
+                <li data-year="2026">
+                    <a class="list-link" href="https://www.stadsruit.nl/melly-opent-de-deur-naar-de-wijk/" target="_blank" rel="noopener">
+                        <span class="list-year">2026</span>
+                        <span class="list-title"><span class="list-emoji">🚪</span> Melly opent de deur naar de wijk</span>
+                        <span class="list-desc">Interview in De Stadsruit about the Wijkhub pilot with the wijkraad, and lowering the threshold for people living in the neighbourhood.</span>
+                        <span class="list-source">De Stadsruit ↗</span>
+                    </a>
+                </li>
+                <li data-year="2026" class="no-link">
+                    <div class="list-link">
+                        <span class="list-year">2026</span>
+                        <span class="list-title"><span class="list-emoji">📋</span> A condition reporting app for Melly</span>
+                        <span class="list-desc">I built an app for inbound and outbound condition reports on artworks, organised per exhibition, with reports and photographs saved to Melly’s own Drive. Internal to Melly for now.</span>
+                    </div>
+                </li>
                 <li data-year="2026">
                     <a class="list-link" href="https://open.spotify.com/episode/7euxMl5ZzgxJdmK8EMg1tA" target="_blank" rel="noopener">
                         <span class="list-year">2026</span>
@@ -564,9 +588,10 @@
         var workList = document.getElementById('work-list');
         var timelineRows = [];
 
+        // Only called for entries with a link
         function sourceOf(project) {
             if (project.source) return project.source;
-            try { return new URL(project.url).hostname.replace(/^www\./, ''); } catch (e) { return 'Link'; }
+            try { return new URL(project.url).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
         }
 
         function el(tag, className, text) {
@@ -585,21 +610,31 @@
             return link;
         }
 
-        // Read the entries from the list in the pop-up
+        // Read the entries from the list in the pop-up. An entry without a link
+        // (class="no-link", no <a> and no source line) gets url null and no source.
         var projects = Array.prototype.map.call(workList.querySelectorAll('li'), function(li) {
-            var link = li.querySelector('a');
+            var link = li.querySelector('a.list-link');
             var desc = li.querySelector('.list-desc');
-            var titleEl = li.querySelector('.list-title').cloneNode(true);
-            var emojiEl = titleEl.querySelector('.list-emoji');
-            var emoji = emojiEl ? emojiEl.textContent.trim() : '';
-            if (emojiEl) emojiEl.remove();
+            var sourceEl = li.querySelector('.list-source');
+            var titleSource = li.querySelector('.list-title');
+            var emoji = '', title = '';
+            if (titleSource) {
+                var titleEl = titleSource.cloneNode(true);
+                var emojiEl = titleEl.querySelector('.list-emoji');
+                if (emojiEl) {
+                    emoji = emojiEl.textContent.trim();
+                    emojiEl.remove();
+                }
+                title = titleEl.textContent.trim();
+            }
+            var url = link ? link.getAttribute('href') : null;
             return {
                 year: li.dataset.year || '',
                 emoji: emoji,
-                title: titleEl.textContent.trim(),
+                title: title,
                 description: desc ? desc.textContent.trim() : '',
-                url: link.getAttribute('href'),
-                source: li.querySelector('.list-source').textContent.replace('\u2197', '').trim()
+                url: url || null,
+                source: url && sourceEl ? sourceEl.textContent.replace('\u2197', '').trim() : ''
             };
         });
 
@@ -612,9 +647,20 @@
             item.appendChild(body);
             if (project.year && project.year !== lastYear) body.appendChild(el('div', 'tl-year', String(project.year)));
             lastYear = project.year || lastYear;
-            body.appendChild(makeLink(project, 'tl-title', [el('span', '', (project.emoji ? project.emoji + ' ' : '') + project.title)]));
+            var titleText = el('span', '', (project.emoji ? project.emoji + ' ' : '') + project.title);
+            if (project.url) {
+                body.appendChild(makeLink(project, 'tl-title', [titleText]));
+            } else {
+                // No link: same look as a linked title, but plain text (not focusable, not a link)
+                var plainTitle = el('span', 'tl-title tl-title-plain');
+                plainTitle.appendChild(titleText);
+                body.appendChild(plainTitle);
+            }
             if (project.description) body.appendChild(el('p', 'tl-text', project.description));
-            body.appendChild(makeLink(project, 'tl-source', [el('span', '', sourceOf(project) + ' ↗')]));
+            if (project.url) {
+                var source = sourceOf(project);
+                if (source) body.appendChild(makeLink(project, 'tl-source', [el('span', '', source + ' \u2197')]));
+            }
             tlItems.appendChild(item);
             timelineRows.push(item);
         });

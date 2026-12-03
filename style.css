@@ -431,6 +431,12 @@ html.popup-open body {
     font-variant-numeric: tabular-nums;
 }
 
+/* Entries without a link look the same as linked ones, minus the source line and any link behaviour */
+.no-link .list-link,
+.tl-title-plain {
+    cursor: auto;
+}
+
 .tl-year + .tl-title {
     margin-top: 2px;
 }
